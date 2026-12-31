@@ -14,9 +14,7 @@ function monthFromWord(word) {
   return idx === -1 ? null : idx + 1;
 }
 
-// The channel name has no year, so pick the year that puts the date closest to now.
-// (A "dec-29" channel seen in January resolves to last December, "jan-5" seen in
-// late December resolves to next January.)
+// Channel names have no year, so pick the year that puts the date closest to now.
 function closestYear(month, day, now, zone) {
   let best = null;
   for (const year of [now.year - 1, now.year, now.year + 1]) {
@@ -37,35 +35,28 @@ function parseChannelDate(name, now = DateTime.now(), zone = 'America/Toronto') 
   const n = name.toLowerCase();
   now = now.setZone(zone);
 
-  // 1) ISO: 2026-10-02
   let m = n.match(/(?<!\d)(20\d{2})[-_](\d{1,2})[-_](\d{1,2})(?!\d)/);
   if (m) {
     const d = DateTime.fromObject({ year: +m[1], month: +m[2], day: +m[3] }, { zone });
     if (d.isValid) return d;
   }
 
-  // 2) Month name + day, optionally followed by a year: oct-2, october-2nd, oct-2-2026
   const re = /(?<![a-z])([a-z]+)[-_ ]?(\d{1,2})(?:st|nd|rd|th)?(?!\d)(?:[-_ ](20\d{2})(?!\d))?/g;
   for (const match of n.matchAll(re)) {
     const month = monthFromWord(match[1]);
     if (!month) continue;
     const day = +match[2];
-    if (match[3]) {
-      const d = DateTime.fromObject({ year: +match[3], month, day }, { zone });
-      if (d.isValid) return d;
-    } else {
-      const d = closestYear(month, day, now, zone);
-      if (d) return d;
-    }
+    const d = match[3]
+      ? DateTime.fromObject({ year: +match[3], month, day }, { zone })
+      : closestYear(month, day, now, zone);
+    if (d && d.isValid) return d;
   }
 
-  // 3) Numeric month-day at the very start: 10-2-serving-team
   m = n.match(/^(\d{1,2})[-_](\d{1,2})(?!\d)/);
   if (m) {
     const d = closestYear(+m[1], +m[2], now, zone);
     if (d) return d;
   }
-
   return null;
 }
 

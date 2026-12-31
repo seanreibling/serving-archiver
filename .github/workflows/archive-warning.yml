@@ -1,0 +1,34 @@
+name: Archive warning (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Channel name, e.g. oct-2-serving-team. It gets the 24-hour warning, then is archived."
+        required: true
+        type: string
+
+concurrency:
+  group: archive
+  cancel-in-progress: false
+
+jobs:
+  warn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run warn
+        env:
+          CHANNEL_NAME: ${{ inputs.channel }}
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          GUILD_ID: ${{ vars.GUILD_ID }}
+          WATCH_CATEGORY_IDS: ${{ vars.WATCH_CATEGORY_IDS }}
+          NAME_MUST_INCLUDE: ${{ vars.NAME_MUST_INCLUDE }}
+          ARCHIVE_CATEGORY_NAME: ${{ vars.ARCHIVE_CATEGORY_NAME }}
+          DRY_RUN: ${{ vars.DRY_RUN }}

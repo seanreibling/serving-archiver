@@ -1,19 +1,17 @@
 {
-  "name": "serving-archiver",
-  "version": "1.0.0",
-  "description": "Auto-archives dated serving-team channels a week after their date",
-  "main": "src/index.js",
+  "name": "cgf-discord-bot",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Archives dated serving channels and posts the weekly committee reminder. Runs on GitHub Actions.",
   "scripts": {
-    "start": "node src/index.js",
-    "dry-run": "DRY_RUN=true node src/index.js"
-  },
-  "license": "ISC",
-  "dependencies": {
-    "discord.js": "^14.27.0",
-    "dotenv": "^18.0.5",
-    "luxon": "^3.7.2"
+    "archive": "node src/archive.js",
+    "warn": "node src/warn.js",
+    "reminder": "node src/reminder.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
+  },
+  "dependencies": {
+    "luxon": "^3.7.2"
   }
 }

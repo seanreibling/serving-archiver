@@ -1,0 +1,45 @@
+name: Committee reminder
+
+on:
+  schedule:
+    # Wednesdays. GitHub uses UTC, so one of these lands at 4:45 PM Toronto time
+    # (summer or winter) and the script waits until 5:00 PM. The other one skips.
+    - cron: "45 20 * * 3"
+    - cron: "45 21 * * 3"
+  workflow_dispatch:
+    inputs:
+      now:
+        description: "Post the reminder right now (for testing)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: write # lets the keep-alive step re-enable the schedules
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run reminder
+        env:
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.now }}
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          COMMITTEE_CHANNEL_ID: ${{ vars.COMMITTEE_CHANNEL_ID }}
+          DRY_RUN: ${{ vars.DRY_RUN }}
+      # GitHub pauses schedules in public repos after 60 days without changes.
+      # Re-enabling them every week stops that from happening.
+      - name: Keep schedules alive
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow enable archive.yml --repo "$GITHUB_REPOSITORY" || true
+          gh workflow enable committee-reminder.yml --repo "$GITHUB_REPOSITORY" || true
