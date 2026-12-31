@@ -1,11 +1,29 @@
-// Runs every 30 minutes on GitHub Actions.
-// Rule: once the bot's warning message is in a channel, the channel is archived 24h later.
-// Warnings come from the date in the name (automatic) or the "Archive warning" workflow (manual).
-// Deleting the warning message cancels that archive.
+// Runs every 30 minutes on GitHub Actions. Rules, for text channels in the watched category:
+//
+//   Channel name has a date (jan8, jan-8, january-8 ...):
+//     warning at 9 AM, 5 days after the date; archived 24 hours after the warning (day 6).
+//   No date in the name:
+//     warning once nobody has posted for 14 days; archived 24 hours after the warning.
+//
+// Once the warning is posted, new activity doesn't matter: the channel is archived 24h later.
+// Only deleting the warning message cancels it.
 const { DateTime } = require('luxon');
-const { cfg, api, log, requireConfig } = require('./discord');
+const { cfg, api, log, requireConfig, snowflakeTime } = require('./discord');
 const { parseChannelDate } = require('./parseDate');
 const { managedChannels, findWarning, sendWarning, getArchiveCategory, archiveChannel } = require('./archiver');
+
+const DAY = 24 * 3600 * 1000;
+
+// When should this channel get its warning? Returns ms, or null if not yet decided.
+function warningDueAt(ch, now) {
+  const date = parseChannelDate(ch.name, now, cfg.zone);
+  if (date) {
+    return { rule: `dated ${date.toFormat('LLL d')}`, at: date.plus({ days: cfg.warnAfterDays }).set({ hour: cfg.warnHour }).toMillis() };
+  }
+  // No date: last message time, or when the channel was made if it has no messages.
+  const lastActivity = snowflakeTime(ch.last_message_id || ch.id);
+  return { rule: 'no date, inactive', at: lastActivity + cfg.inactiveDays * DAY };
+}
 
 async function main() {
   requireConfig('DISCORD_TOKEN', 'GUILD_ID');
@@ -15,25 +33,25 @@ async function main() {
     api('GET', `/guilds/${cfg.guildId}/channels`),
   ]);
   log(`Running as ${me.username}${cfg.dryRun ? ' (DRY RUN, no changes)' : ''}`);
+  if (!cfg.watchCategoryIds.length) log('Note: WATCH_CATEGORY_IDS is empty, so every category is being checked.');
   await removeOldSlashCommands(me.id);
 
   const now = DateTime.now().setZone(cfg.zone);
   let failures = 0;
 
   for (const ch of managedChannels(channels)) {
-    const date = parseChannelDate(ch.name, now, cfg.zone);
-    const archiveAt = date ? date.plus({ days: cfg.archiveAfterDays }).set({ hour: cfg.archiveHour }) : null;
-    const warnAt = archiveAt ? archiveAt.minus({ hours: 24 }) : null;
-    const dueForWarning = warnAt && now >= warnAt;
-
     try {
-      const warnedAt = await findWarning(ch.id, me.id, dueForWarning ? warnAt.minus({ hours: 1 }).toMillis() : null);
+      const { rule, at } = warningDueAt(ch, now);
+      const due = Date.now() >= at;
+      const warnedAt = await findWarning(ch.id, me.id, due ? at - 3600 * 1000 : null);
+
       if (warnedAt) {
-        if (Date.now() >= warnedAt + 24 * 3600 * 1000) {
+        if (Date.now() >= warnedAt + DAY) {
           const category = await getArchiveCategory(channels, guild.owner_id);
           if (category) await archiveChannel(ch, category, guild.owner_id);
         }
-      } else if (dueForWarning) {
+      } else if (due) {
+        log(`#${ch.name}: ${rule}, warning is due`);
         await sendWarning(ch);
       }
     } catch (err) {

@@ -7,15 +7,18 @@ const { DateTime } = require('luxon');
 const { cfg, api, log, sleep, requireConfig } = require('./discord');
 
 // ---- Edit the message here ----
-const MESSAGE =
-  "**Reminder for this week's discussion leader:** please post this week's announcement, " +
-  'and include the event link at the bottom of the post. Thank you!';
+// {committee} becomes a ping for the committee role (set COMMITTEE_ROLE_ID in GitHub).
+const TEMPLATE =
+  '{committee} this is an automated reminder to send the topic announcement in the Discord. ' +
+  'You can grab the event link from the Discord events tab and include it at the bottom of your announcement. Thanks!';
 // --------------------------------
+
+const MESSAGE = TEMPLATE.replace('{committee}', cfg.committeeRoleId ? `<@&${cfg.committeeRoleId}>` : '@committee');
 
 const POST_HOUR = 17; // 5 PM
 
 async function main() {
-  requireConfig('DISCORD_TOKEN', 'COMMITTEE_CHANNEL_ID');
+  requireConfig('DISCORD_TOKEN', 'COMMITTEE_CHANNEL_ID', 'COMMITTEE_ROLE_ID');
   const force = process.env.FORCE === 'true'; // manual "Run workflow" posts right away
   let now = DateTime.now().setZone(cfg.zone);
 
@@ -39,7 +42,10 @@ async function main() {
   if (alreadyPosted && !force) return log('Already posted today, skipping.');
 
   if (cfg.dryRun) return log(`[dry run] would post in #committee: ${MESSAGE}`);
-  await api('POST', `/channels/${cfg.committeeChannelId}/messages`, { content: MESSAGE });
+  await api('POST', `/channels/${cfg.committeeChannelId}/messages`, {
+    content: MESSAGE,
+    allowed_mentions: { roles: cfg.committeeRoleId ? [cfg.committeeRoleId] : [] },
+  });
   log('Posted the committee reminder.');
 }
 

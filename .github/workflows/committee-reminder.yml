@@ -22,8 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -33,6 +33,7 @@ jobs:
           FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.now }}
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
           COMMITTEE_CHANNEL_ID: ${{ vars.COMMITTEE_CHANNEL_ID }}
+          COMMITTEE_ROLE_ID: ${{ vars.COMMITTEE_ROLE_ID }}
           DRY_RUN: ${{ vars.DRY_RUN }}
       # GitHub pauses schedules in public repos after 60 days without changes.
       # Re-enabling them every week stops that from happening.

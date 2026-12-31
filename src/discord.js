@@ -12,8 +12,10 @@ const cfg = {
   watchCategoryIds: env('WATCH_CATEGORY_IDS').split(',').map((s) => s.trim()).filter(Boolean),
   nameMustInclude: env('NAME_MUST_INCLUDE').toLowerCase(),
   zone: env('TIMEZONE', 'America/Toronto'),
-  archiveAfterDays: Number(env('ARCHIVE_AFTER_DAYS', '7')),
-  archiveHour: Number(env('ARCHIVE_HOUR', '9')),
+  committeeRoleId: env('COMMITTEE_ROLE_ID'),
+  warnAfterDays: Number(env('WARN_AFTER_DAYS', '5')), // dated channels: warn this many days after the date
+  inactiveDays: Number(env('INACTIVE_DAYS', '14')),   // undated channels: warn after this long with no messages
+  warnHour: Number(env('WARN_HOUR', '9')),            // hour of day dated warnings go out
   dryRun: env('DRY_RUN') === 'true',
 };
 

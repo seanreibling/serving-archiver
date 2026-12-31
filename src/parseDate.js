@@ -27,8 +27,8 @@ function closestYear(month, day, now, zone) {
 
 /**
  * Finds a date in a channel name. Supported shapes:
- *   oct-2-serving-team, october-2nd-serving, serving-sept-14, oct-2-2026-serving
- *   2026-10-02-serving, 10-2-serving-team (numeric month-day at the start)
+ *   jan-8, jan8, january-8, january8, january-8th, serving-sept-14, oct-2-2026, 2026-10-02
+ * Month names can be short (jan, sept) or spelled out. Numbers alone (like 10-2) don't count.
  * Returns a Luxon DateTime at 00:00 in `zone`, or null.
  */
 function parseChannelDate(name, now = DateTime.now(), zone = 'America/Toronto') {
@@ -52,11 +52,6 @@ function parseChannelDate(name, now = DateTime.now(), zone = 'America/Toronto') 
     if (d && d.isValid) return d;
   }
 
-  m = n.match(/^(\d{1,2})[-_](\d{1,2})(?!\d)/);
-  if (m) {
-    const d = closestYear(+m[1], +m[2], now, zone);
-    if (d) return d;
-  }
   return null;
 }
 

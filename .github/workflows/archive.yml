@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -27,6 +27,7 @@ jobs:
           WATCH_CATEGORY_IDS: ${{ vars.WATCH_CATEGORY_IDS }}
           NAME_MUST_INCLUDE: ${{ vars.NAME_MUST_INCLUDE }}
           ARCHIVE_CATEGORY_NAME: ${{ vars.ARCHIVE_CATEGORY_NAME }}
-          ARCHIVE_AFTER_DAYS: ${{ vars.ARCHIVE_AFTER_DAYS }}
-          ARCHIVE_HOUR: ${{ vars.ARCHIVE_HOUR }}
+          WARN_AFTER_DAYS: ${{ vars.WARN_AFTER_DAYS }}
+          INACTIVE_DAYS: ${{ vars.INACTIVE_DAYS }}
+          WARN_HOUR: ${{ vars.WARN_HOUR }}
           DRY_RUN: ${{ vars.DRY_RUN }}

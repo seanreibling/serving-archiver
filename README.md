@@ -4,11 +4,14 @@ Runs for free on GitHub Actions. Instead of staying online, GitHub starts the bo
 
 **What it does**
 
-1. **Archives serving channels.** Every 30 minutes it checks channels like `oct-2-serving-team`. At 9 AM, six days after the date in the name, it posts a 24-hour warning. 24 hours after the warning, it removes all permissions except the server owner's and moves the channel into `archive`. Deleting the warning message cancels it.
-2. **Committee reminder.** Every Wednesday at 5:00 PM Toronto time, it posts in #committee reminding the discussion leader to send the announcement with the event link at the bottom.
+1. **Archives Weekly Teams channels.** Every 30 minutes it checks the Weekly Teams category:
+   - **Name has a date** (`jan8`, `jan-8`, `january8`, `january-8th`, any month, short or spelled out): warning at 9 AM, 5 days after the date. Archived 24 hours later (day 6).
+   - **No date in the name:** warning once nobody has posted for 14 days. Archived 24 hours later.
+   - Once the warning is posted, new messages don't stop it. Archiving removes all permissions except the server owner's and moves the channel into `archive`. Only deleting the warning message cancels it.
+2. **Committee reminder.** Every Wednesday at 5:00 PM Toronto time, it pings @committee in #committee to send the topic announcement with the event link at the bottom.
 3. **Manual warning.** On GitHub: **Actions > Archive warning (manual) > Run workflow**, type the channel name. It gets the warning and is archived 24 hours later.
 
-To change the reminder's wording, edit `MESSAGE` near the top of `src/reminder.js`.
+To change the reminder's wording, edit `TEMPLATE` near the top of `src/reminder.js`.
 
 ---
 
@@ -46,12 +49,12 @@ On the repo, go to **Settings > Secrets and variables > Actions**.
 | Name | Value |
 |---|---|
 | `GUILD_ID` | server ID |
-| `WATCH_CATEGORY_IDS` | category ID of the serving channels |
-| `NAME_MUST_INCLUDE` | `serving` |
+| `WATCH_CATEGORY_IDS` | category ID of Weekly Teams |
 | `COMMITTEE_CHANNEL_ID` | right-click #committee > **Copy Channel ID** |
+| `COMMITTEE_ROLE_ID` | Server Settings > Roles > right-click committee > **Copy Role ID** |
 | `DRY_RUN` | `true` for now |
 
-Optional: `ARCHIVE_CATEGORY_NAME` (default `archive`), `ARCHIVE_AFTER_DAYS` (default `7`), `ARCHIVE_HOUR` (default `9`).
+Optional: `ARCHIVE_CATEGORY_NAME` (default `archive`), `WARN_AFTER_DAYS` (default `5`), `INACTIVE_DAYS` (default `14`), `WARN_HOUR` (default `9`).
 
 Make sure the bot can see #committee. If #committee is private, add the bot's role to it, or give the bot Administrator.
 
